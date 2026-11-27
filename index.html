@@ -2459,6 +2459,126 @@
       paws.forEach((leg,i) => leg.rotation.x = stride * (i === 0 || i === 3 ? .39 : -.39));
     }
 
+    let flyingWizard;
+
+    function setupFlyingWizard() {
+      flyingWizard = new THREE.Group();
+      const black = new THREE.MeshStandardMaterial({ color: 0x252a37, roughness: .72 });
+      const red = new THREE.MeshStandardMaterial({ color: 0xa52c40, roughness: .7 });
+      const gold = new THREE.MeshStandardMaterial({ color: 0xf1bf4e, roughness: .6 });
+      const wood = new THREE.MeshStandardMaterial({ color: 0x805238, roughness: .85 });
+      const straw = new THREE.MeshStandardMaterial({ color: 0xba8746, roughness: .95 });
+      const white = new THREE.MeshStandardMaterial({ color: 0xfff8ea, roughness: .84 });
+      const gray = new THREE.MeshStandardMaterial({ color: 0x7d8696, roughness: .8 });
+      const sphere = new THREE.SphereGeometry(1, 16, 12);
+      function oval(parent, material, x, y, z, sx, sy, sz) {
+        const mesh = new THREE.Mesh(sphere, material);
+        mesh.position.set(x, y, z);
+        mesh.scale.set(sx, sy, sz);
+        parent.add(mesh);
+        return mesh;
+      }
+      const wizard = createCuteKid({ shirtColor: 0x303546, hairColor: 0x32271f, seated: true, phase: 0 });
+      const u = wizard.userData;
+      for (const [style, piece] of Object.entries(u.hairPieces)) piece.visible = style === 'swept';
+      u.bangs.visible = false;
+      u.overalls.visible = u.skirtHem.visible = false;
+      u.bodyCone.scale.set(.74,.82,.74);
+      u.leftArmPivot.rotation.set(-.95,0,.18);
+      u.rightArmPivot.rotation.set(-.95,0,-.18);
+      const glasses = new THREE.TorusGeometry(.155,.022,8,24);
+      for (const x of [-.20,.20]) {
+        const lens = new THREE.Mesh(glasses,black);
+        lens.position.set(x,.02,.565);
+        u.headGroup.add(lens);
+      }
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(.11,.025,.025),black);
+      bridge.position.set(0,.04,.57);
+      u.headGroup.add(bridge);
+      const scar = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(.12,.30,.49),new THREE.Vector3(.055,.23,.52),
+        new THREE.Vector3(.13,.23,.52),new THREE.Vector3(.07,.16,.54)
+      ]);
+      u.headGroup.add(new THREE.Mesh(new THREE.TubeGeometry(scar,8,.014,5,false),gold));
+      const scarf = new THREE.Mesh(new THREE.TorusGeometry(.29,.078,10,24),red);
+      scarf.rotation.x = Math.PI/2;
+      scarf.position.y = .87;
+      wizard.add(scarf);
+      const scarfTail = new THREE.Group();
+      scarfTail.position.set(-.18,.88,-.12);
+      for (let i=0;i<5;i++) {
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(.18,.085,.17),i%2?gold:red);
+        stripe.position.set(-i*.055,-i*.025,-i*.15);
+        scarfTail.add(stripe);
+      }
+      wizard.add(scarfTail);
+      const cloak = new THREE.Mesh(new THREE.SphereGeometry(1,18,12),black);
+      cloak.scale.set(.40,.43,.20);
+      cloak.position.set(0,.49,-.28);
+      cloak.rotation.x = -.4;
+      wizard.add(cloak);
+      flyingWizard.add(wizard);
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(.045,.052,3.1,12),wood);
+      handle.rotation.x = Math.PI/2;
+      handle.position.set(0,.12,.05);
+      flyingWizard.add(handle);
+      for (let i=0;i<9;i++) {
+        const angle=i*Math.PI*2/9;
+        const bristle=oval(flyingWizard,straw,Math.cos(angle)*.16,.12+Math.sin(angle)*.13,-1.39,.12,.11,.67);
+        bristle.rotation.y = Math.cos(angle)*.14;
+      }
+      const binding = new THREE.Mesh(new THREE.TorusGeometry(.15,.04,8,16),gold);
+      binding.position.set(0,.12,-.95);
+      flyingWizard.add(binding);
+
+      const owl = new THREE.Group();
+      owl.position.set(1.6,1.05,-.12);
+      oval(owl,white,0,0,0,.34,.47,.29);
+      oval(owl,white,0,.37,.07,.36,.33,.29);
+      for (const side of [-1,1]) {
+        oval(owl,gold,side*.16,.40,.315,.104,.12,.035);
+        oval(owl,black,side*.16,.40,.346,.054,.074,.021);
+        oval(owl,white,side*.175,.435,.366,.018,.021,.013);
+        oval(owl,gold,side*.12,-.41,.14,.075,.055,.10);
+      }
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(.058,.15,10),black);
+      beak.rotation.x = -Math.PI/2;
+      beak.position.set(0,.23,.36);
+      owl.add(beak);
+      const wings=[];
+      for (const side of [-1,1]) {
+        const wing=new THREE.Group();
+        wing.position.set(side*.25,.05,0);
+        oval(wing,white,side*.35,0,-.03,.50,.13,.28);
+        for (let i=0;i<4;i++) {
+          oval(wing,white,side*(.39+i*.12),-.02,-.20,.11,.085,.25-i*.025);
+          oval(wing,gray,side*(.26+i*.13),.12,-.09+i*.045,.045,.018,.065);
+        }
+        owl.add(wing);
+        wings.push(wing);
+      }
+      oval(owl,white,0,-.31,-.24,.20,.12,.30);
+      flyingWizard.add(owl);
+      flyingWizard.scale.setScalar(1.35);
+      flyingWizard.userData={owl,wings,scarfTail};
+      scene.add(flyingWizard);
+    }
+
+    function animateFlyingWizard(seconds) {
+      const angle = seconds*.16 + .55;
+      const x = Math.cos(angle)*18;
+      const z = Math.sin(angle)*14;
+      flyingWizard.position.set(x,10.4+Math.sin(angle*2)*1.7,z);
+      flyingWizard.rotation.y = Math.atan2(-Math.sin(angle)*18,Math.cos(angle)*14);
+      flyingWizard.rotation.z = Math.sin(angle)*.10;
+      const {owl,wings,scarfTail}=flyingWizard.userData;
+      const flap = Math.sin(seconds*7.5);
+      wings.forEach((wing,i)=>wing.rotation.z=(i?1:-1)*flap*.66);
+      owl.position.y=1.05+Math.sin(seconds*3)*.09;
+      scarfTail.rotation.y=Math.sin(seconds*5)*.19;
+    }
+
+
     function initThreeScene() {
       const container = document.getElementById('canvas-container');
       const width = container.clientWidth;
@@ -2748,6 +2868,7 @@
         ...studentsOnIsland.filter(kid => kid.userData.student.id !== 's_803_1')
       ];
       addIslandTravelers();
+      setupFlyingWizard();
       setupOcean();
       setupIslandEnvironment();
       rainbowCat = createRainbowCat();
@@ -2895,6 +3016,7 @@
       animateIslandTravelers(performance.now() / 1000);
       animateRainbowCat(performance.now() / 1000);
       animateOcean(performance.now() / 1000);
+      animateFlyingWizard(performance.now() / 1000);
       updatePrinceGreeting(performance.now() / 1000);
       renderer.render(scene, camera);
     }
